@@ -1,0 +1,73 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: sqlite:////data/santablyat.db
+      DATA_DIR: /data
+      BASE_URL: https://santa.tedeshi.ru
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      REVEAL_AT: ${REVEAL_AT:-}
+      BUDGET_RUB: ${BUDGET_RUB:-1000}
+    volumes:
+      - ./data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  bot:
+    build: .
+    restart: unless-stopped
+    command: ["uv", "run", "python", "-m", "bot.main"]
+    environment:
+      DATABASE_URL: sqlite:////data/santablyat.db
+      DATA_DIR: /data
+      BASE_URL: https://santa.tedeshi.ru
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      REVEAL_AT: ${REVEAL_AT:-}
+    volumes:
+      - ./data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+    profiles:
+      - tg
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: santa.tedeshi.ru
+      ADMINER_DOMAIN: adminer.santa.tedeshi.ru
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+  adminer:
+    image: adminer:4
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: app
+      ADMINER_DESIGN: dracula
+    volumes:
+      - ./data:/data
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:

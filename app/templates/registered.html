@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Вы зарегистрированы — Тайный Санта{% endblock %}
+{% block content %}
+<section>
+  <p class="meta">Готово</p>
+  <h1>Вы <span class="accent">в деле</span></h1>
+  <p class="lead">
+    Сохраните персональную ссылку. По ней вы попадёте на свою страницу —
+    сначала она покажет дату вскрытия, а после неё откроются данные
+    человека, которому вы дарите подарок.
+  </p>
+</section>
+
+<div class="panel">
+  <p class="meta">Ваша ссылка</p>
+  <div class="linkbox">{{ share_url }}</div>
+  <p class="muted" style="margin-top: 12px; font-size: 14px">
+    Это ваш пароль. Не пересылайте ссылку другим.
+  </p>
+  <div class="actions">
+    <a class="btn" href="/{{ user.token }}">Открыть мою страницу</a>
+  </div>
+</div>
+
+<div class="panel panel-soft">
+  <p class="status-line">
+    <span class="status-dot wait"></span>
+    Данные появятся:
+    <strong>
+      {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}будет объявлено{% endif %}
+    </strong>
+  </p>
+  <p class="muted" style="margin: 0">
+    До этого момента страница показывает только вашу анкету.
+    После — карточку получателя и анонимную переписку.
+  </p>
+</div>
+
+<section>
+  <hr class="rule">
+  <h2>Что дальше</h2>
+  <p class="muted">
+    Можно вернуться и отредактировать ответы до даты вскрытия.
+    Если у дарителя возникнут вопросы, он напишет вам анонимно прямо на странице.
+  </p>
+</section>
+{% endblock %}

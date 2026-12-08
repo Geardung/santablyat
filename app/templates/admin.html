@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Админка — Тайный Санта{% endblock %}
+{% block content %}
+<section>
+  <p class="meta">Организатор</p>
+  <h1>Настройки <span class="accent">сезона</span></h1>
+  <p class="lead">Задайте дату вскрытия и бюджет. Рассадка построится автоматически.</p>
+</section>
+
+{% if error %}<div class="panel panel-soft"><div class="field-error">{{ error }}</div></div>{% endif %}
+
+<div class="grid-facts">
+  <div class="fact"><strong>{{ users }}</strong><span class="muted">участников</span></div>
+  <div class="fact"><strong>{{ pairs }}</strong><span class="muted">пар</span></div>
+  <div class="fact"><strong>{% if revealed %}Да{% else %}Нет{% endif %}</strong><span class="muted">вскрытие</span></div>
+</div>
+
+<form method="post" action="/_admin">
+  <input type="hidden" name="admin_token" value="{{ admin_token }}">
+
+  <div class="field">
+    <label for="reveal_at">Дата вскрытия (ISO 8601, UTC)</label>
+    <input id="reveal_at" name="reveal_at" type="text" required
+           value="{{ reveal_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') if reveal_at else '' }}"
+           placeholder="2026-12-20T18:00:00+03:00">
+  </div>
+
+  <div class="field">
+    <label for="budget_rub">Бюджет, ₽</label>
+    <input id="budget_rub" name="budget_rub" type="text" value="{{ budget_rub }}">
+  </div>
+
+  <div class="actions">
+    <button class="btn" type="submit">Сохранить</button>
+  </div>
+</form>
+{% endblock %}

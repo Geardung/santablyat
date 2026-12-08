@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Тайный Санта</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    body { background: #fff; }
+    .tma-wrap { width: min(100% - 32px, 560px); margin: 0 auto; padding: 20px 0 40px; }
+    .tma-hidden { display: none; }
+  </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="tma-wrap">
+    <header style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="9" width="18" height="12" stroke="#141414" stroke-width="1.2"/>
+        <path d="M3 13h18M12 9v12" stroke="#B4232D" stroke-width="1.2"/>
+      </svg>
+      <strong style="font-family:'Playfair Display',serif;font-size:20px">Тайный Санта</strong>
+    </header>
+
+    <p class="meta" id="status">Загрузка…</p>
+    <h1 id="title" style="font-size:32px">Моя страница</h1>
+    <p class="muted" id="lead"></p>
+
+    <section class="panel tma-hidden" id="recipient-card">
+      <p class="meta">Кому дарим</p>
+      <h2 id="recipient-name"></h2>
+      <dl class="kv">
+        <dt>О себе</dt>
+        <dd id="recipient-about"></dd>
+        <dt>Пожелания</dt>
+        <dd id="recipient-wishes"></dd>
+      </dl>
+    </section>
+
+    <section class="tma-hidden" id="chat-out">
+      <p class="meta">Письма получателю</p>
+      <div class="msg-list" id="messages-out"></div>
+      <form class="msg-form" data-thread="outgoing" style="margin-top:16px">
+        <div class="field">
+          <label>Сообщение получателю</label>
+          <textarea class="body" maxlength="1000" required></textarea>
+        </div>
+        <button class="btn" type="submit">Отправить</button>
+      </form>
+    </section>
+
+    <section class="tma-hidden" id="chat-in">
+      <p class="meta">Письма вашего Санты</p>
+      <div class="msg-list" id="messages-in"></div>
+      <form class="msg-form" data-thread="incoming" style="margin-top:16px">
+        <div class="field">
+          <label>Ответить Санте</label>
+          <textarea class="body" maxlength="1000" required></textarea>
+        </div>
+        <button class="btn btn-secondary" type="submit">Ответить</button>
+      </form>
+    </section>
+
+    <section class="panel tma-hidden" id="profile-card">
+      <p class="meta">Ваша анкета</p>
+      <dl class="kv">
+        <dt>Имя</dt><dd id="me-name"></dd>
+        <dt>О себе</dt><dd id="me-about"></dd>
+        <dt>Пожелания</dt><dd id="me-wishes"></dd>
+      </dl>
+    </section>
+  </div>
+
+  <script>
+    const TOKEN = {{ token | tojson }};
+    const api = {
+      me: () => fetch(`/api/me/${TOKEN}`).then(r => {
+        if (!r.ok) throw new Error('not found');
+        return r.json();
+      }),
+      send: (body, thread) => fetch(`/api/messages/${TOKEN}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({body, thread})
+      }).then(r => {
+        if (!r.ok) throw new Error('send failed');
+        return r.json();
+      })
+    };
+
+    function fillList(id, items, labels) {
+      const list = document.getElementById(id);
+      list.innerHTML = '';
+      (items || []).forEach(m => {
+        const el = document.createElement('article');
+        el.className = 'msg';
+        const head = document.createElement('div');
+        head.className = 'msg-head';
+        const role = document.createElement('span');
+        role.className = 'role' + (m.own ? ' own' : '');
+        role.textContent = m.own ? 'Вы' : labels.other;
+        head.appendChild(role);
+        const p = document.createElement('p');
+        p.textContent = m.body;
+        el.appendChild(head);
+        el.appendChild(p);
+        list.appendChild(el);
+      });
+    }
+
+    function render(data) {
+      document.getElementById('status').textContent = data.revealed
+        ? 'Пара открыта'
+        : (data.reveal_at
+            ? 'Вскрытие ' + new Date(data.reveal_at).toLocaleString('ru-RU')
+            : 'Дата вскрытия не назначена');
+      document.getElementById('lead').textContent = data.revealed
+        ? 'Дарите подарок примерно на ' + data.budget_rub + ' ₽. Кто дарит вам — секрет.'
+        : 'После даты здесь появится карточка получателя.';
+
+      const card = document.getElementById('recipient-card');
+      const chatOut = document.getElementById('chat-out');
+      const chatIn = document.getElementById('chat-in');
+      if (data.revealed && data.recipient) {
+        document.getElementById('recipient-name').textContent = data.recipient.name;
+        document.getElementById('recipient-about').textContent = data.recipient.about;
+        document.getElementById('recipient-wishes').textContent = data.recipient.wishes;
+        card.classList.remove('tma-hidden');
+        chatOut.classList.remove('tma-hidden');
+      }
+      if (data.revealed) {
+        chatIn.classList.remove('tma-hidden');
+      }
+
+      fillList('messages-out', data.outgoing, {other: 'Получатель'});
+      fillList('messages-in', data.incoming, {other: 'Санта'});
+
+      document.getElementById('me-name').textContent = data.name;
+      document.getElementById('me-about').textContent = data.about;
+      document.getElementById('me-wishes').textContent = data.wishes;
+      document.getElementById('profile-card').classList.remove('tma-hidden');
+    }
+
+    api.me().then(render).catch(() => {
+      document.getElementById('status').textContent = 'Ссылка не найдена';
+    });
+
+    document.querySelectorAll('.msg-form').forEach(form => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = form.querySelector('.body');
+        const body = input.value.trim();
+        if (!body) return;
+        await api.send(body, form.dataset.thread);
+        input.value = '';
+        render(await api.me());
+      });
+    });
+
+    if (window.Telegram && Telegram.WebApp) {
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+    }
+  </script>
+</body>
+</html>

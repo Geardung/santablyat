@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Тайный Санта — обмен подарками{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="meta">Зимний обмен подарками</p>
+  <h1>Один подарок.<br>Один <span class="accent">секрет</span>.<br>Одна дата.</h1>
+  <p class="lead">
+    Зарегистрируйтесь, расскажите о себе и общих пожеланиях —
+    без списков конкретных покупок. После назначенной даты на вашей
+    личной странице появится человек, которому вы дарите подарок.
+  </p>
+  <div class="actions">
+    <a class="btn" href="/register">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5"/></svg>
+      Участвовать
+    </a>
+    <a class="btn btn-secondary" href="#how">Как это работает</a>
+  </div>
+</section>
+
+<div class="grid-facts">
+  <div class="fact">
+    <strong>{{ budget_rub }} ₽</strong>
+    <span class="muted">ориентир на подарок</span>
+  </div>
+  <div class="fact">
+    <strong>Анонимно</strong>
+    <span class="muted">переписка без имён Санты</span>
+  </div>
+  <div class="fact">
+    <strong>Одна ссылка</strong>
+    <span class="muted">личная страница вместо пароля</span>
+  </div>
+</div>
+
+<section id="how">
+  <h2>Как это работает</h2>
+  <ol class="stack" style="padding-left: 1.1em">
+    <li>Регистрируетесь и рассказываете о себе, а также оставляете общие пожелания.</li>
+    <li>Подтверждаете, что знаете бюджет: подарок примерно на {{ budget_rub }} ₽.</li>
+    <li>Получаете персональную ссылку и дату, когда всё изменится.</li>
+    <li>После даты на странице появляются данные человека, которому вы дарите.</li>
+    <li>Можно анонимно написать и уточнить детали — например, про аллергию.</li>
+  </ol>
+</section>
+
+<section>
+  <hr class="rule">
+  <p class="status-line">
+    <span class="status-dot"></span>
+    Вскрытие данных:
+    <strong>
+      {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}будет объявлено{% endif %}
+    </strong>
+  </p>
+  <div class="actions">
+    <a class="btn" href="/register">Заполнить анкету</a>
+  </div>
+</section>
+{% endblock %}
