@@ -67,7 +67,6 @@ def test_admin_create_user_returns_link(client: TestClient, db_session: Session)
         data={
             "admin_token": "test-admin-token",
             "name": "Гость из Анапы",
-            "about": "Любит серфинг, кофе и тёплые носки зимой.",
             "wishes": "Без сладкого",
             "telegram_id": "777000111",
         },
@@ -97,7 +96,7 @@ def test_admin_hides_pairing(client: TestClient, db_session: Session):
         "/register",
         data={
             "name": "Борис",
-            "about": "Любит кофе, настолки и длинные прогулки зимой.",
+            "about": "Любит серфинг, кофе и тёплые носки зимой.",
             "wishes": "",
             "budget_confirmed": "1",
         },

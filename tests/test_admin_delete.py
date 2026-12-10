@@ -12,7 +12,6 @@ def _create_user(client: TestClient, name: str) -> int:
         data={
             "admin_token": "test-admin-token",
             "name": name,
-            "about": "Любит кофе, настолки и длинные прогулки зимой.",
             "wishes": "Без сладкого",
         },
     )

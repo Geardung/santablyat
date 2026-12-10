@@ -1,6 +1,7 @@
 INFO:     Will watch for changes in these directories: ['D:\\projects\\tedeshi\\santablyat']
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-INFO:     Started reloader process [18012] using WatchFiles
-INFO:     Started server process [28856]
+INFO:     Started reloader process [9860] using WatchFiles
+INFO:     Started server process [20108]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
+telegram notify failed: 400 {"ok":false,"error_code":400,"description":"Bad Request: chat not found"}

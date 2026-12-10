@@ -86,6 +86,7 @@ def _page_context(
         "incoming": incoming,
         "share_url": str(request.base_url).rstrip("/") + f"/{user.token}",
         "message_error": message_error,
+        "profile_complete": bool(user.about and user.budget_confirmed),
     }
 
 
@@ -102,6 +103,7 @@ def update_profile(
     name: str = Form(...),
     about: str = Form(...),
     wishes: str = Form(""),
+    budget_confirmed: str = Form(""),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     user = _get_user_or_404(db, token)
@@ -116,6 +118,8 @@ def update_profile(
         error = "О себе: 10–2000 символов."
     elif len(wishes) > 2000:
         error = "Пожелания: не длиннее 2000 символов."
+    elif not budget_confirmed:
+        error = "Нужно подтвердить знание бюджета."
 
     if error:
         return templates.TemplateResponse(
@@ -128,6 +132,7 @@ def update_profile(
     user.name = name
     user.about = about
     user.wishes = wishes
+    user.budget_confirmed = 1
     db.commit()
     return templates.TemplateResponse(
         request, "personal.html", _page_context(db, user, request)

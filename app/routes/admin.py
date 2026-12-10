@@ -115,8 +115,6 @@ def admin_create_user(
     request: Request,
     admin_token: str = Form(...),
     name: str = Form(...),
-    about: str = Form(...),
-    wishes: str = Form(""),
     telegram_id: str = Form(""),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
@@ -124,14 +122,10 @@ def admin_create_user(
     ensure_settings(db)
 
     name = name.strip()
-    about = about.strip()
-    wishes = (wishes.strip() or "—")
     error = None
 
     if not NAME_RE.match(name):
         error = "Имя: 2–64 символа."
-    elif not (10 <= len(about) <= 2000):
-        error = "О себе: 10–2000 символов."
 
     tg_id = None
     raw_tg = telegram_id.strip()
@@ -156,12 +150,13 @@ def admin_create_user(
     if tg_id is not None and db.query(User).filter(User.telegram_id == tg_id).first():
         tg_id = None
 
+    # Анкету человек заполнит сам по ссылке
     user = User(
         token=token,
         name=name,
-        about=about,
-        wishes=wishes,
-        budget_confirmed=1,
+        about="",
+        wishes="",
+        budget_confirmed=0,
         telegram_id=tg_id,
     )
     db.add(user)

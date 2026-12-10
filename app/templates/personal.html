@@ -1,6 +1,49 @@
 ﻿{% extends "base.html" %}
 {% block title %}Моя страница — Тайный Санта{% endblock %}
 {% block content %}
+{% if not profile_complete %}
+<section class="hero">
+  <p class="meta"><span class="dot"></span> Тебя позвали</p>
+  <h1>Заполни <span class="accent">анкету</span></h1>
+  <p class="lead">
+    Расскажи о себе — иначе Санта не поймёт, что дарить.
+    Это займёт пару минут.
+  </p>
+</section>
+
+{% if message_error %}
+<div class="panel panel-soft">
+  <div class="field-error">{{ message_error }}</div>
+</div>
+{% endif %}
+
+<section class="panel">
+  <p class="meta">Быстрый старт</p>
+  <h2>Кто ты в этой игре</h2>
+  <form method="post" action="/{{ user.token }}/update">
+    <div class="field">
+      <label for="name">Имя или ник</label>
+      <input id="name" name="name" type="text" required maxlength="64" value="{{ user.name }}">
+    </div>
+    <div class="field">
+      <label for="about">О себе подробно</label>
+      <textarea id="about" name="about" required minlength="10" maxlength="2000"
+                placeholder="Хобби, вкусы, аллергии — всё, что поможет Санте">{{ user.about }}</textarea>
+    </div>
+    <div class="field">
+      <label for="wishes">Общие пожелания</label>
+      <textarea id="wishes" name="wishes" maxlength="2000"
+                placeholder="Без конкретных покупок. Например: чай, книги, тёплые носки">{{ user.wishes }}</textarea>
+    </div>
+    <label class="check">
+      <input type="checkbox" name="budget_confirmed" value="1" required>
+      <span>Подарок примерно на {{ budget_rub }} ₽</span>
+    </label>
+    <button class="btn" type="submit">Сохранить и продолжить</button>
+  </form>
+</section>
+
+{% else %}
 <section class="hero">
   <p class="meta"><span class="dot"></span> Личная страница</p>
   <h1>
@@ -181,6 +224,10 @@
         <label for="wishes">Общие пожелания</label>
         <textarea id="wishes" name="wishes" maxlength="2000">{{ user.wishes }}</textarea>
       </div>
+      <label class="check">
+        <input type="checkbox" name="budget_confirmed" value="1" checked required>
+        <span>Подарок примерно на {{ budget_rub }} ₽</span>
+      </label>
       <button class="btn btn-ghost" type="submit">Сохранить</button>
     </form>
   </div>
@@ -246,7 +293,6 @@
     });
   });
 
-  // swipe between panes
   var startX = 0;
   var startY = 0;
   var swiping = false;
@@ -273,4 +319,5 @@
   setThread(root.getAttribute('data-active') || 'outgoing');
 })();
 </script>
+{% endif %}
 {% endblock %}

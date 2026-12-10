@@ -134,6 +134,7 @@ def test_update_profile(client: TestClient, db_session: Session):
             "name": "Олег Обновлённый",
             "about": "Теперь я люблю чай, а не кофе, и коллекционирую открытки.",
             "wishes": "Чай, книги о путешествиях.",
+            "budget_confirmed": "1",
         },
     )
     assert resp.status_code == 200

@@ -55,22 +55,13 @@
 
 <div class="panel">
   <p class="meta">Добавить участника</p>
-  <h2>Создать за другого</h2>
-  <p class="muted">Анкета без самоучастия — получишь готовую ссылку.</p>
+  <h2>Быстрое создание</h2>
+  <p class="muted">Только имя и Telegram ID. Ссылку кидаешь человеку — он сам заполняет анкету.</p>
   <form method="post" action="/_admin/users">
     <input type="hidden" name="admin_token" value="{{ admin_token }}">
     <div class="field">
       <label for="name">Имя</label>
       <input id="name" name="name" type="text" required maxlength="64" placeholder="Саша">
-    </div>
-    <div class="field">
-      <label for="about">О себе</label>
-      <textarea id="about" name="about" required minlength="10" maxlength="2000"
-                placeholder="Кратко о человеке, чтобы Санта понял, что дарить"></textarea>
-    </div>
-    <div class="field">
-      <label for="wishes">Общие пожелания</label>
-      <textarea id="wishes" name="wishes" maxlength="2000" placeholder="Без конкретных покупок"></textarea>
     </div>
     <div class="field">
       <label for="telegram_id">Telegram ID (необязательно)</label>
@@ -99,7 +90,11 @@
         <tr>
           <td>
             <strong>{{ u.name }}</strong>
+            {% if u.about and u.budget_confirmed %}
             <div class="muted" style="font-size:12px;margin-top:4px">{{ u.wishes[:60] }}{% if u.wishes|length > 60 %}…{% endif %}</div>
+            {% else %}
+            <div class="muted" style="font-size:12px;margin-top:4px;color:var(--accent-deep)">ждём анкету</div>
+            {% endif %}
           </td>
           <td style="word-break:break-all;font-family:ui-monospace,monospace;font-size:12px">
             {{ app_base }}/{{ u.token }}

@@ -2,6 +2,23 @@ services:
   app:
     build: .
     restart: unless-stopped
+    init: true
+    stop_grace_period: 5s
+    command:
+      [
+        "/app/.venv/bin/python",
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--timeout-graceful-shutdown",
+        "2",
+        "--timeout-keep-alive",
+        "5",
+      ]
     environment:
       DATABASE_URL: sqlite:////data/santablyat.db
       DATA_DIR: /data
@@ -26,6 +43,8 @@ services:
   bot:
     build: .
     restart: unless-stopped
+    init: true
+    stop_grace_period: 3s
     command: ["/app/.venv/bin/python", "-m", "bot.main"]
     environment:
       DATABASE_URL: sqlite:////data/santablyat.db
