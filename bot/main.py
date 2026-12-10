@@ -1,7 +1,6 @@
-"""Telegram-бот Тайного Санты.
+﻿"""Telegram-бот Тайного Санты.
 
-Сейчас — минимальная заготовка: привязка аккаунта по токену и заглушки.
-Функционал дописывается отдельно, сервис крутится в своём контейнере.
+Привязка анкеты, приём /start без анкеты, уведомления с сайта.
 """
 from __future__ import annotations
 
@@ -16,11 +15,17 @@ from aiogram.types import Message
 from app.config import settings
 from app.database import SessionLocal
 from app.models import User
+from app.services.notify import notify_admins
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("bot")
 
 dp = Dispatcher()
+
+WAIT_FOR_LINK_TEXT = (
+    "Администратор САШКА уже получил ваш ID, "
+    "жди пока Санёчек привяжет анкету к твоему телеграмму."
+)
 
 
 def _link_user(telegram_id: int, token: str) -> User | None:
@@ -48,6 +53,18 @@ def _find_by_telegram(telegram_id: int) -> User | None:
         db.close()
 
 
+def _admin_start_alert(from_user) -> str:
+    tg_id = from_user.id
+    username = f"@{from_user.username}" if from_user.username else "—"
+    name = from_user.full_name or "—"
+    return (
+        "Новый /start в боте, анкеты ещё нет.\n"
+        f"Telegram ID: {tg_id}\n"
+        f"Username: {username}\n"
+        f"Имя: {name}"
+    )
+
+
 @dp.message(CommandStart(deep_link=True))
 async def start_deep(message: Message, command: CommandStart):
     token = command.args or ""
@@ -63,22 +80,37 @@ async def start_deep(message: Message, command: CommandStart):
 
 @dp.message(CommandStart())
 async def start(message: Message):
+    from_user = message.from_user
+    if from_user is None:
+        await message.answer(WAIT_FOR_LINK_TEXT)
+        return
+
+    user = _find_by_telegram(from_user.id)
+    if user is None:
+        notify_admins(_admin_start_alert(from_user))
+        await message.answer(WAIT_FOR_LINK_TEXT)
+        return
+
     await message.answer(
-        "Тайный Санта. Для привязки открой персональную ссылку с сайта "
-        "или отправь: /start ваш-токен"
+        f"Ты в игре, «{user.name}».\n"
+        f"Личная страница: {settings.base_url}/{user.token}"
     )
 
 
 @dp.message(Command("help"))
 async def help_cmd(message: Message):
     await message.answer(
-        "Пока тут минимум: привязка аккаунта и уведомления с сайта.\n"
-        "Дальше бота раскачиваем отдельно."
+        "Привязка анкеты и уведомления с сайта.\n"
+        "Если анкеты ещё нет — просто /start, Сашка разберётся."
     )
 
 
 @dp.message(F.text)
 async def fallback(message: Message):
+    from_user = message.from_user
+    if from_user is not None and _find_by_telegram(from_user.id) is None:
+        await message.answer(WAIT_FOR_LINK_TEXT)
+        return
     await message.answer("Используйте /start ваш-токен для привязки.")
 
 

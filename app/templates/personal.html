@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Моя страница — Тайный Санта{% endblock %}
 {% block content %}
 <section class="hero">
@@ -33,7 +33,9 @@
       </strong>
     {% endif %}
   </p>
+  {% if not revealed %}
   <div class="linkbox" style="margin-top:12px">{{ share_url }}</div>
+  {% endif %}
 </div>
 
 {% if message_error %}
@@ -64,89 +66,101 @@
 {% endif %}
 
 {% if revealed and (giving or receiving) %}
-<section class="panel chat-panel">
-  <div class="chat-head">
-    <p class="meta" style="margin:0">Анонимный чат</p>
-    {% if giving and receiving %}
-    <div class="chat-toggle" role="tablist" aria-label="Роль в чате" data-active="{% if giving %}santa{% else %}recipient{% endif %}">
-      <button type="button" class="chat-toggle-btn is-active" data-chat="santa" role="tab" aria-selected="true">Санта</button>
-      <button type="button" class="chat-toggle-btn" data-chat="recipient" role="tab" aria-selected="false">Получатель</button>
-      <span class="chat-toggle-pill" aria-hidden="true"></span>
+<section class="panel chat" id="chat"
+         data-has-outgoing="{{ 1 if giving else 0 }}"
+         data-has-incoming="{{ 1 if receiving else 0 }}"
+         data-active="outgoing">
+  <div class="chat-top">
+    <div>
+      <p class="meta" style="margin:0 0 4px">Анонимный чат</p>
+      <p class="chat-hint" id="chat-hint">
+        {% if giving %}
+          Получатель знает, что пишет Санта, но не кто именно.
+        {% else %}
+          Кто Санта — неизвестно. Отвечай прямо здесь.
+        {% endif %}
+      </p>
     </div>
-    {% endif %}
   </div>
+
+  {% if giving and receiving %}
+  <div class="pill" role="tablist" aria-label="Роль в чате">
+    <button type="button" class="pill-btn is-on" role="tab" aria-selected="true" data-thread="outgoing">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 2l1.6 3.4L13 6.2l-2.5 2.5.6 3.6L8 10.6 4.9 12.3l.6-3.6L3 6.2l3.4-.8L8 2z" fill="currentColor"/>
+      </svg>
+      Санта
+    </button>
+    <button type="button" class="pill-btn" role="tab" aria-selected="false" data-thread="incoming">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="5.5" r="2.5" fill="currentColor"/>
+        <path d="M3 13c0-2.5 2.2-4 5-4s5 1.5 5 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      Получатель
+    </button>
+    <span class="pill-glider" aria-hidden="true"></span>
+  </div>
+  {% endif %}
 
   <div class="chat-stage">
-    <div class="chat-track" id="chat-track" data-active="{% if giving %}santa{% else %}recipient{% endif %}">
-
-      {% if giving %}
-      <div class="chat-pane" id="pane-santa" data-chat-pane="santa">
-        <h2 style="margin:0 0 6px">Ты — Санта</h2>
-        <p class="muted" style="margin:0 0 12px">Получатель знает, что пишет Санта, но не кто именно.</p>
-
-        {% if outgoing %}
-        <div class="msg-list">
-          {% for m in outgoing %}
-          <article class="msg {% if m.own %}own{% endif %}">
-            <div class="msg-head">
-              <span class="role {% if m.own %}own{% endif %}">{{ m.role }}</span>
-              <span class="muted" style="font-size:12px">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
-            </div>
-            <p>{{ m.body }}</p>
-          </article>
-          {% endfor %}
-        </div>
-        {% else %}
-        <p class="empty">Сообщений пока нет.</p>
-        {% endif %}
-
-        <form method="post" action="/{{ user.token }}/messages" class="stack" style="margin-top:16px">
-          <input type="hidden" name="thread" value="outgoing">
-          <div class="field">
-            <label for="body-out">Сообщение получателю</label>
-            <textarea id="body-out" name="body" required maxlength="1000"
-                      placeholder="Например: у тебя аллергия на орехи?"></textarea>
+    <div class="chat-track" id="chat-track">
+      <div class="chat-pane" data-thread="outgoing">
+        {% if giving %}
+          {% if outgoing %}
+          <div class="msg-list">
+            {% for m in outgoing %}
+            <article class="msg {% if m.own %}own{% else %}peer{% endif %}">
+              <div class="msg-head">
+                <span class="role">{{ m.role }}</span>
+                <span class="msg-time">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
+              </div>
+              <p>{{ m.body }}</p>
+            </article>
+            {% endfor %}
           </div>
-          <button class="btn" type="submit">Отправить анонимно</button>
-        </form>
-      </div>
-      {% endif %}
-
-      {% if receiving %}
-      <div class="chat-pane" id="pane-recipient" data-chat-pane="recipient">
-        <h2 style="margin:0 0 6px">Тебе дарят подарок</h2>
-        <p class="muted" style="margin:0 0 12px">Кто Санта — неизвестно. Отвечай прямо здесь.</p>
-
-        {% if incoming %}
-        <div class="msg-list">
-          {% for m in incoming %}
-          <article class="msg {% if m.own %}own{% endif %}">
-            <div class="msg-head">
-              <span class="role {% if m.own %}own{% endif %}">{{ m.role }}</span>
-              <span class="muted" style="font-size:12px">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
-            </div>
-            <p>{{ m.body }}</p>
-          </article>
-          {% endfor %}
-        </div>
+          {% else %}
+          <p class="empty">Сообщений пока нет. Напиши первым — так спокойнее всем.</p>
+          {% endif %}
         {% else %}
-        <p class="empty">Твой Санта ещё не писал.</p>
+          <p class="empty">Эта ветка чата появится после рассадки.</p>
         {% endif %}
-
-        <form method="post" action="/{{ user.token }}/messages" class="stack" style="margin-top:16px">
-          <input type="hidden" name="thread" value="incoming">
-          <div class="field">
-            <label for="body-in">Сообщение Санте</label>
-            <textarea id="body-in" name="body" required maxlength="1000"
-                      placeholder="Например: аллергия только на креветки"></textarea>
-          </div>
-          <button class="btn btn-green" type="submit">Ответить анонимно</button>
-        </form>
       </div>
-      {% endif %}
 
+      <div class="chat-pane" data-thread="incoming">
+        {% if receiving %}
+          {% if incoming %}
+          <div class="msg-list">
+            {% for m in incoming %}
+            <article class="msg {% if m.own %}own{% else %}peer{% endif %}">
+              <div class="msg-head">
+                <span class="role">{{ m.role }}</span>
+                <span class="msg-time">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
+              </div>
+              <p>{{ m.body }}</p>
+            </article>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="empty">Твой Санта ещё не писал. Загляни позже.</p>
+          {% endif %}
+        {% else %}
+          <p class="empty">Эта ветка чата появится после рассадки.</p>
+        {% endif %}
+      </div>
     </div>
   </div>
+
+  <form method="post" action="/{{ user.token }}/messages" class="composer" id="chat-form">
+    <input type="hidden" name="thread" id="chat-thread" value="{% if giving %}outgoing{% else %}incoming{% endif %}">
+    <label class="composer-label" for="chat-body" id="chat-label">
+      {% if giving %}Сообщение получателю{% else %}Сообщение Санте{% endif %}
+    </label>
+    <textarea id="chat-body" name="body" required maxlength="1000" rows="3"
+              placeholder="{% if giving %}Например: у тебя аллергия на орехи?{% else %}Например: аллергия только на креветки{% endif %}"></textarea>
+    <button class="btn {% if not giving %}btn-green{% endif %}" type="submit" id="chat-submit">
+      {% if giving %}Отправить анонимно{% else %}Ответить анонимно{% endif %}
+    </button>
+  </form>
 </section>
 {% endif %}
 
@@ -174,27 +188,89 @@
 
 <script>
 (function () {
-  var track = document.getElementById('chat-track');
-  if (!track) return;
-  var buttons = document.querySelectorAll('.chat-toggle-btn');
-  if (!buttons.length) return;
+  var root = document.getElementById('chat');
+  if (!root) return;
 
-  function setChat(name) {
-    track.setAttribute('data-active', name);
-    var toggle = document.querySelector('.chat-toggle');
-    if (toggle) toggle.setAttribute('data-active', name);
+  var track = document.getElementById('chat-track');
+  var form = document.getElementById('chat-form');
+  var threadInput = document.getElementById('chat-thread');
+  var label = document.getElementById('chat-label');
+  var hint = document.getElementById('chat-hint');
+  var submit = document.getElementById('chat-submit');
+  var body = document.getElementById('chat-body');
+  var buttons = Array.prototype.slice.call(root.querySelectorAll('.pill-btn'));
+
+  var copy = {
+    outgoing: {
+      label: 'Сообщение получателю',
+      placeholder: 'Например: у тебя аллергия на орехи?',
+      hint: 'Получатель знает, что пишет Санта, но не кто именно.',
+      submit: 'Отправить анонимно'
+    },
+    incoming: {
+      label: 'Сообщение Санте',
+      placeholder: 'Например: аллергия только на креветки',
+      hint: 'Кто Санта — неизвестно. Отвечай прямо здесь.',
+      submit: 'Ответить анонимно'
+    }
+  };
+
+  function setThread(name) {
+    if (name !== 'outgoing' && name !== 'incoming') return;
+    if (name === 'outgoing' && root.getAttribute('data-has-outgoing') !== '1') name = 'incoming';
+    if (name === 'incoming' && root.getAttribute('data-has-incoming') !== '1') name = 'outgoing';
+
+    root.setAttribute('data-active', name);
+    if (threadInput) threadInput.value = name;
+
     buttons.forEach(function (btn) {
-      var active = btn.getAttribute('data-chat') === name;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      var on = btn.getAttribute('data-thread') === name;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+
+    var c = copy[name];
+    if (label) label.textContent = c.label;
+    if (hint) hint.textContent = c.hint;
+    if (body) body.setAttribute('placeholder', c.placeholder);
+    if (submit) {
+      submit.textContent = c.submit;
+      submit.classList.toggle('btn-green', name === 'incoming');
+      submit.classList.toggle('btn', true);
+    }
   }
 
   buttons.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      setChat(btn.getAttribute('data-chat'));
+      setThread(btn.getAttribute('data-thread'));
     });
   });
+
+  // swipe between panes
+  var startX = 0;
+  var startY = 0;
+  var swiping = false;
+  var stage = root.querySelector('.chat-stage');
+
+  if (stage) {
+    stage.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      swiping = true;
+    }, { passive: true });
+
+    stage.addEventListener('touchend', function (e) {
+      if (!swiping || !e.changedTouches || !e.changedTouches.length) return;
+      swiping = false;
+      var dx = e.changedTouches[0].clientX - startX;
+      var dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+      setThread(dx < 0 ? 'incoming' : 'outgoing');
+    }, { passive: true });
+  }
+
+  setThread(root.getAttribute('data-active') || 'outgoing');
 })();
 </script>
 {% endblock %}

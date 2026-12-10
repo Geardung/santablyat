@@ -8,6 +8,7 @@ services:
       BASE_URL: https://santa.tedeshi.ru
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      ADMIN_TELEGRAM_IDS: ${ADMIN_TELEGRAM_IDS:-}
       REVEAL_AT: ${REVEAL_AT:-}
       BUDGET_RUB: ${BUDGET_RUB:-1000}
     volumes:
@@ -31,6 +32,7 @@ services:
       DATA_DIR: /data
       BASE_URL: https://santa.tedeshi.ru
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      ADMIN_TELEGRAM_IDS: ${ADMIN_TELEGRAM_IDS:-}
     volumes:
       - ./data:/data
     depends_on:

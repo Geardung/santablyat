@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import re
 
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Message, Pair, User
-from app.services.notify import notify_user
+from app.services.notify import notify_new_message
 from app.services.state import assign_pairs_if_needed, ensure_settings, is_revealed
 
 router = APIRouter()
@@ -185,7 +185,7 @@ def send_message(
     other_id = pair.recipient_id if thread == "outgoing" else pair.giver_id
     other = db.get(User, other_id)
     if other is not None:
-        notify_user(other.telegram_id, "Тайный Санта: вам пришло новое анонимное сообщение.")
+        notify_new_message(other.telegram_id, body, other.token)
 
     return templates.TemplateResponse(
         request, "personal.html", _page_context(db, user, request)

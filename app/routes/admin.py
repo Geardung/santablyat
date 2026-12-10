@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import hmac
 import re
@@ -12,7 +12,8 @@ from app.config import parse_reveal_at, settings as app_settings, utcnow_naive
 from app.database import get_db
 from app.models import Message, Pair, Settings, User
 from app.services import generate_token
-from app.services.state import ensure_settings, is_revealed
+from app.services.notify import notify_profile_linked
+from app.services.state import assign_pairs_if_needed, ensure_settings, is_revealed
 
 router = APIRouter(prefix="/_admin")
 templates = Jinja2Templates(directory="app/templates")
@@ -106,6 +107,7 @@ def admin_reveal_now(
     cfg = ensure_settings(db)
     cfg.reveal_at = utcnow_naive()
     db.commit()
+    assign_pairs_if_needed(db)
     return RedirectResponse(url=f"/_admin?admin_token={admin_token}&done=reveal", status_code=303)
 
 
@@ -167,6 +169,9 @@ def admin_create_user(
     db.commit()
     db.refresh(user)
 
+    if user.telegram_id:
+        notify_profile_linked(user.telegram_id, user.name, user.token)
+
     share_url = f"{app_settings.base_url}/{user.token}"
     return templates.TemplateResponse(
         request,
@@ -201,6 +206,8 @@ def admin_set_telegram(
         other = db.query(User).filter(User.telegram_id == candidate, User.id != user.id).first()
         user.telegram_id = None if other else candidate
     db.commit()
+    if user.telegram_id:
+        notify_profile_linked(user.telegram_id, user.name, user.token)
     return RedirectResponse(url=f"/_admin?admin_token={admin_token}&done=tg", status_code=303)
 
 

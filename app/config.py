@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import os
 import re
@@ -34,6 +34,17 @@ def utcnow_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def parse_admin_telegram_ids(raw: str | None) -> tuple[int, ...]:
+    if not raw:
+        return ()
+    out: list[int] = []
+    for part in raw.split(","):
+        part = part.strip()
+        if part.isascii() and part.isdecimal():
+            out.append(int(part))
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str
@@ -43,6 +54,7 @@ class Settings:
     reveal_at: datetime | None
     data_dir: Path
     budget_rub: int = 1000
+    admin_telegram_ids: tuple[int, ...] = ()
 
 
 def get_settings() -> Settings:
@@ -58,6 +70,7 @@ def get_settings() -> Settings:
         reveal_at=parse_reveal_at(_env("REVEAL_AT")),
         data_dir=data_dir,
         budget_rub=int(_env("BUDGET_RUB", "1000") or "1000"),
+        admin_telegram_ids=parse_admin_telegram_ids(_env("ADMIN_TELEGRAM_IDS")),
     )
 
 

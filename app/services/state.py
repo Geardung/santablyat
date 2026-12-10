@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import threading
 
@@ -59,7 +59,11 @@ def assign_pairs_if_needed(db: Session) -> bool:
             for giver_id, recipient_id in pairs:
                 db.add(Pair(giver_id=giver_id, recipient_id=recipient_id))
             db.commit()
-            return True
         except Exception:
             db.rollback()
             raise
+
+    from app.services.notify import broadcast_reveal
+
+    broadcast_reveal(db)
+    return True
