@@ -91,6 +91,7 @@
           <th>Имя</th>
           <th>Ссылка</th>
           <th>Telegram ID</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -111,9 +112,19 @@
               <button class="btn btn-ghost" type="submit" style="min-height:44px;padding:0 12px">OK</button>
             </form>
           </td>
+          <td>
+            <form method="post" action="/_admin/users/{{ u.id }}/delete"
+                  onsubmit="return confirm('Удалить анкету «{{ u.name }}»? Это навсегда.')">
+              <input type="hidden" name="admin_token" value="{{ admin_token }}">
+              <button class="btn btn-ghost" type="submit"
+                      style="min-height:44px;padding:0 12px;color:var(--accent-deep);border-color:#f0c4c4">
+                Удалить
+              </button>
+            </form>
+          </td>
         </tr>
         {% else %}
-        <tr><td colspan="3" class="muted">Пока пусто</td></tr>
+        <tr><td colspan="4" class="muted">Пока пусто</td></tr>
         {% endfor %}
       </tbody>
     </table>

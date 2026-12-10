@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import parse_reveal_at, settings as app_settings, utcnow_naive
 from app.database import get_db
-from app.models import Settings, User
+from app.models import Message, Pair, Settings, User
 from app.services import generate_token
 from app.services.state import ensure_settings, is_revealed
 
@@ -49,10 +49,21 @@ def _ctx(db: Session, admin_token: str, **extra) -> dict:
 def admin_page(
     request: Request,
     admin_token: str | None = None,
+    done: str | None = None,
+    name: str | None = None,
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     _require_admin(admin_token)
-    return templates.TemplateResponse(request, "admin.html", _ctx(db, admin_token or ""))
+    notice = None
+    if done == "reveal":
+        notice = "Пары вскрыты"
+    elif done == "tg":
+        notice = "Telegram ID обновлён"
+    elif done == "deleted":
+        notice = f"Анкета «{name or 'участник'}» удалена"
+    return templates.TemplateResponse(
+        request, "admin.html", _ctx(db, admin_token or "", notice=notice)
+    )
 
 
 @router.post("", response_class=HTMLResponse)
@@ -191,3 +202,35 @@ def admin_set_telegram(
         user.telegram_id = None if other else candidate
     db.commit()
     return RedirectResponse(url=f"/_admin?admin_token={admin_token}&done=tg", status_code=303)
+
+
+@router.post("/users/{user_id}/delete")
+def admin_delete_user(
+    request: Request,
+    user_id: int,
+    admin_token: str = Form(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    _require_admin(admin_token)
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="user not found")
+
+    name = user.name
+
+    pairs = db.query(Pair).filter(
+        (Pair.giver_id == user.id) | (Pair.recipient_id == user.id)
+    ).all()
+    pair_ids = [p.id for p in pairs]
+    if pair_ids:
+        db.query(Message).filter(Message.pair_id.in_(pair_ids)).delete(synchronize_session=False)
+    db.query(Message).filter(Message.sender_id == user.id).delete(synchronize_session=False)
+    for pair in pairs:
+        db.delete(pair)
+    db.delete(user)
+    db.commit()
+
+    return RedirectResponse(
+        url=f"/_admin?admin_token={admin_token}&done=deleted&name={name}",
+        status_code=303,
+    )
