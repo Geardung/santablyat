@@ -159,6 +159,30 @@ messages(id PK, pair_id FK pairs, sender_id FK users, body TEXT,
   - `bot` — профиль `tg`, опционально
 - Healthcheck `/healthz` у app.
 
+### Совместимость данных и миграции
+
+Прод уже выкатывается, поэтому схема БД меняется **только** новой ревизией
+Alembic. Запрещено `create_all` как способ «навести порядок».
+
+**Чек-лист перед релизом (прогонять минимум дважды):**
+1. `uv run python -m app.services.migrations verify 3` — текущая ревизия == head.
+2. `uv run pytest tests/test_migrations.py -q` — fresh, idempotent ×3, legacy stamp, backup, downgrade/upgrade.
+3. `uv run pytest -q` — полный набор.
+4. На копии продовой `data/santablyat.db`: `python -m app.services.migrations upgrade`,
+   затем сверить COUNT(users)/COUNT(messages) до и после.
+
+**Гарантии `run_migrations`:**
+- бэкап `*.pre-upgrade.bak` перед первым upgrade существующего файла;
+- legacy-базы без `alembic_version` со всеми baseline-таблицами получают stamp `0001_initial`;
+- после upgrade счётчики строк не уменьшаются (иначе RuntimeError);
+- `verify_against_head` выполняется дважды.
+
+**Правила новых ревизий:**
+- только аддитивные изменения (новая колонка nullable / default, новая таблица);
+- rename через batch_alter_table на SQLite;
+- `downgrade()` обязателен, но на проде не вызываем поверх живых данных;
+- токены, уже выданные пользователям, не перевыпускаем и не чистим.
+
 ### Тестовые границы
 
 - Юнит: деранж-лотерея (n=2..50, никто себе, все заняты), валидация форм, парсинг дат.

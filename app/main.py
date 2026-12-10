@@ -5,15 +5,19 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.database import SessionLocal, engine
-from app.models import Base
+from app.config import settings
+from app.database import engine
 from app.routes import api_router
+from app.services.migrations import run_migrations
 from app.services.state import ensure_settings
+from app.database import SessionLocal
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    # Вместо create_all: только Alembic, чтобы новые сборки не руинили продовые данные
+    run_migrations(settings.database_url, settings.data_dir)
+
     db = SessionLocal()
     try:
         ensure_settings(db)
