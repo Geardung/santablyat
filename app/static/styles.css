@@ -318,6 +318,83 @@ input:focus, textarea:focus, select:focus {
   gap: 10px;
   margin-top: 10px;
 }
+
+/* Chat block: one panel + toggle + swipe panes */
+.chat-panel { overflow: hidden; }
+.chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.chat-toggle {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  min-width: 220px;
+}
+.chat-toggle-btn {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font: 600 14px/1 var(--font-body);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.25s ease-in-out;
+}
+.chat-toggle-btn.is-active { color: #fff; }
+.chat-toggle-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 6px 16px rgba(214, 40, 40, 0.28);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0;
+}
+.chat-toggle[data-active="recipient"] .chat-toggle-pill {
+  transform: translateX(100%);
+}
+.chat-toggle[data-active="santa"] .chat-toggle-pill {
+  transform: translateX(0);
+}
+.chat-stage {
+  overflow: hidden;
+  width: 100%;
+}
+.chat-track {
+  display: flex;
+  width: 100%;
+  transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+.chat-pane {
+  flex: 0 0 100%;
+  min-width: 100%;
+  padding-right: 2px;
+}
+.chat-track[data-active="recipient"] {
+  transform: translateX(-100%);
+}
+.chat-track[data-active="santa"] {
+  transform: translateX(0);
+}
+
 .msg {
   background: var(--bg-card);
   border: 1px solid var(--line);

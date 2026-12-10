@@ -108,8 +108,14 @@
     <p class="phone-label">6 · Переписка</p>
     <div class="phone">
       <div class="phone-head">
-        <div class="meta"><span class="dot"></span> Ты — Санта</div>
-        <h2 style="font-size:22px;margin:8px 0">Анонимный чат</h2>
+        <div class="chat-head" style="margin:0">
+          <div class="meta"><span class="dot"></span> Анонимный чат</div>
+          <div class="chat-toggle" data-active="santa" style="min-width:160px">
+            <button type="button" class="chat-toggle-btn is-active">Санта</button>
+            <button type="button" class="chat-toggle-btn">Получатель</button>
+            <span class="chat-toggle-pill"></span>
+          </div>
+        </div>
       </div>
       <div class="phone-body">
         <div class="msg-list">
