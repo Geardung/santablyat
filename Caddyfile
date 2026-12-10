@@ -1,0 +1,9 @@
+santa.tedeshi.ru {
+	encode gzip
+	reverse_proxy app:8000
+}
+
+adminer.santa.tedeshi.ru {
+	encode gzip
+	reverse_proxy adminer:8080
+}

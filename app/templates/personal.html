@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Моя страница — Тайный Санта{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="meta"><span class="dot"></span> Личная страница</p>
+  <h1>
+    {% if revealed %}
+      Твоя <span class="accent">миссия</span>
+    {% else %}
+      Ждём <span class="accent">дату</span>
+    {% endif %}
+  </h1>
+  <p class="lead">
+    {% if revealed %}
+      Ниже — кому дарить подарок и анонимный чат.
+      Кто дарит тебе, остаётся секретом.
+    {% else %}
+      Анкета сохранена. В день вскрытия страница оживёт:
+      карточка получателя и чат.
+    {% endif %}
+  </p>
+</section>
+
+<div class="panel">
+  <p class="status-line">
+    {% if revealed %}
+      <span class="status-dot"></span> Вскрытие состоялось
+    {% else %}
+      <span class="status-dot wait"></span>
+      Вскрытие:
+      <strong>
+        {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}скоро объявим{% endif %}
+      </strong>
+    {% endif %}
+  </p>
+  <div class="linkbox" style="margin-top:12px">{{ share_url }}</div>
+</div>
+
+{% if message_error %}
+<div class="panel panel-soft">
+  <div class="field-error">{{ message_error }}</div>
+</div>
+{% endif %}
+
+{% if revealed and recipient %}
+<section class="panel panel-green">
+  <p class="meta">Кому дарим подарок</p>
+  <h2>{{ recipient.name }}</h2>
+  <dl class="kv">
+    <dt>О себе</dt>
+    <dd>{{ recipient.about }}</dd>
+    <dt>Пожелания</dt>
+    <dd>{{ recipient.wishes }}</dd>
+    <dt>Бюджет</dt>
+    <dd>ориентир {{ budget_rub }} ₽</dd>
+  </dl>
+</section>
+{% elif revealed %}
+<section class="panel">
+  <p class="muted" style="margin:0">
+    Участников пока мало для рассадки. Обнови страницу чуть позже.
+  </p>
+</section>
+{% endif %}
+
+{% if revealed and (giving or receiving) %}
+<section class="panel chat-panel">
+  <div class="chat-head">
+    <p class="meta" style="margin:0">Анонимный чат</p>
+    {% if giving and receiving %}
+    <div class="chat-toggle" role="tablist" aria-label="Роль в чате" data-active="{% if giving %}santa{% else %}recipient{% endif %}">
+      <button type="button" class="chat-toggle-btn is-active" data-chat="santa" role="tab" aria-selected="true">Санта</button>
+      <button type="button" class="chat-toggle-btn" data-chat="recipient" role="tab" aria-selected="false">Получатель</button>
+      <span class="chat-toggle-pill" aria-hidden="true"></span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="chat-stage">
+    <div class="chat-track" id="chat-track" data-active="{% if giving %}santa{% else %}recipient{% endif %}">
+
+      {% if giving %}
+      <div class="chat-pane" id="pane-santa" data-chat-pane="santa">
+        <h2 style="margin:0 0 6px">Ты — Санта</h2>
+        <p class="muted" style="margin:0 0 12px">Получатель знает, что пишет Санта, но не кто именно.</p>
+
+        {% if outgoing %}
+        <div class="msg-list">
+          {% for m in outgoing %}
+          <article class="msg {% if m.own %}own{% endif %}">
+            <div class="msg-head">
+              <span class="role {% if m.own %}own{% endif %}">{{ m.role }}</span>
+              <span class="muted" style="font-size:12px">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
+            </div>
+            <p>{{ m.body }}</p>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">Сообщений пока нет.</p>
+        {% endif %}
+
+        <form method="post" action="/{{ user.token }}/messages" class="stack" style="margin-top:16px">
+          <input type="hidden" name="thread" value="outgoing">
+          <div class="field">
+            <label for="body-out">Сообщение получателю</label>
+            <textarea id="body-out" name="body" required maxlength="1000"
+                      placeholder="Например: у тебя аллергия на орехи?"></textarea>
+          </div>
+          <button class="btn" type="submit">Отправить анонимно</button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if receiving %}
+      <div class="chat-pane" id="pane-recipient" data-chat-pane="recipient">
+        <h2 style="margin:0 0 6px">Тебе дарят подарок</h2>
+        <p class="muted" style="margin:0 0 12px">Кто Санта — неизвестно. Отвечай прямо здесь.</p>
+
+        {% if incoming %}
+        <div class="msg-list">
+          {% for m in incoming %}
+          <article class="msg {% if m.own %}own{% endif %}">
+            <div class="msg-head">
+              <span class="role {% if m.own %}own{% endif %}">{{ m.role }}</span>
+              <span class="muted" style="font-size:12px">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
+            </div>
+            <p>{{ m.body }}</p>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">Твой Санта ещё не писал.</p>
+        {% endif %}
+
+        <form method="post" action="/{{ user.token }}/messages" class="stack" style="margin-top:16px">
+          <input type="hidden" name="thread" value="incoming">
+          <div class="field">
+            <label for="body-in">Сообщение Санте</label>
+            <textarea id="body-in" name="body" required maxlength="1000"
+                      placeholder="Например: аллергия только на креветки"></textarea>
+          </div>
+          <button class="btn btn-green" type="submit">Ответить анонимно</button>
+        </form>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <div class="panel">
+    <p class="meta">Твоя анкета</p>
+    <h2>Как тебя видят</h2>
+    <form method="post" action="/{{ user.token }}/update">
+      <div class="field">
+        <label for="name">Имя или ник</label>
+        <input id="name" name="name" type="text" required maxlength="64" value="{{ user.name }}">
+      </div>
+      <div class="field">
+        <label for="about">О себе подробно</label>
+        <textarea id="about" name="about" required minlength="10" maxlength="2000">{{ user.about }}</textarea>
+      </div>
+      <div class="field">
+        <label for="wishes">Общие пожелания</label>
+        <textarea id="wishes" name="wishes" maxlength="2000">{{ user.wishes }}</textarea>
+      </div>
+      <button class="btn btn-ghost" type="submit">Сохранить</button>
+    </form>
+  </div>
+</section>
+
+<script>
+(function () {
+  var track = document.getElementById('chat-track');
+  if (!track) return;
+  var buttons = document.querySelectorAll('.chat-toggle-btn');
+  if (!buttons.length) return;
+
+  function setChat(name) {
+    track.setAttribute('data-active', name);
+    var toggle = document.querySelector('.chat-toggle');
+    if (toggle) toggle.setAttribute('data-active', name);
+    buttons.forEach(function (btn) {
+      var active = btn.getAttribute('data-chat') === name;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setChat(btn.getAttribute('data-chat'));
+    });
+  });
+})();
+</script>
+{% endblock %}

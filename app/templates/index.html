@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Тайный Санта — обмен подарками{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="meta"><span class="dot"></span> Новороссийск · Анапа · зима</p>
+  <h1>Санта уже<br>в <span class="accent">городе</span></h1>
+  <p class="lead">
+    Зарегистрируйся, расскажи о себе и оставь общие пожелания.
+    В день вскрытия тебе достанется человек, которому нужно вручить подарок.
+  </p>
+  <div class="hero-visual">
+    <svg width="220" height="120" viewBox="0 0 220 120" fill="none" aria-hidden="true">
+      <rect x="18" y="48" width="64" height="52" rx="8" fill="#fff" stroke="#1c1210" stroke-width="2"/>
+      <path d="M18 66h64M50 48v52" stroke="#d62828" stroke-width="2.5"/>
+      <path d="M50 48c-10 0-16-6-16-12 0-5 3-8 7-8 7 0 9 8 9 20Z" fill="#1f7a4c" stroke="#1c1210" stroke-width="1.6"/>
+      <path d="M50 48c10 0 16-6 16-12 0-5-3-8-7-8-7 0-9 8-9 20Z" fill="#d62828" stroke="#1c1210" stroke-width="1.6"/>
+      <circle cx="50" cy="24" r="5" fill="#e9b44c" stroke="#1c1210" stroke-width="1.5"/>
+
+      <rect x="88" y="36" width="56" height="64" rx="8" fill="#1f7a4c" stroke="#1c1210" stroke-width="2"/>
+      <path d="M88 58h56M116 36v64" stroke="#fff" stroke-width="2.5"/>
+      <rect x="152" y="56" width="50" height="44" rx="8" fill="#fff" stroke="#1c1210" stroke-width="2"/>
+      <path d="M152 72h50M177 56v44" stroke="#d62828" stroke-width="2.5"/>
+      <circle cx="30" cy="22" r="3" fill="#d62828"/>
+      <circle cx="196" cy="30" r="3" fill="#1f7a4c"/>
+      <circle cx="170" cy="18" r="2.5" fill="#e9b44c"/>
+      <path d="M24 18l2 2 2-2M188 40l2 2 2-2" stroke="#1c1210" stroke-width="1.5"/>
+    </svg>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/register">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8"/></svg>
+      Заполнить анкету
+    </a>
+    <a class="btn btn-ghost" href="#how">Как это работает</a>
+  </div>
+  <div style="margin-top:14px">
+    <span class="sticker sticker-red">бюджет {{ budget_rub }} ₽</span>
+  </div>
+</section>
+
+<div class="grid-facts">
+  <div class="fact">
+    <strong>{{ budget_rub }} ₽</strong>
+    <span>ориентир на подарок</span>
+  </div>
+  <div class="fact">
+    <strong>Тссс…</strong>
+    <span>кто твой Санта — секрет</span>
+  </div>
+  <div class="fact">
+    <strong>1 ссылка</strong>
+    <span>вместо пароля и регистрации</span>
+  </div>
+</div>
+
+<section id="how" class="panel">
+  <p class="meta"><span class="dot"></span> План</p>
+  <h2>Как это работает</h2>
+  <ol class="steps">
+    <li>Регистрируешься и рассказываешь о себе, плюс общие пожелания.</li>
+    <li>Подтверждаешь: подарок примерно на {{ budget_rub }} ₽.</li>
+    <li>Получаешь личную ссылку и дату вскрытия.</li>
+    <li>После даты видишь, кому даришь, и можешь писать анонимно.</li>
+    <li>Можно уточнить аллергию, размер и прочие «а вдруг».</li>
+  </ol>
+</section>
+
+<section>
+  <div class="panel panel-green">
+    <p class="status-line">
+      <span class="status-dot {% if not reveal_at %}wait{% endif %}"></span>
+      Вскрытие:
+      <strong>
+        {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}скоро объявим{% endif %}
+      </strong>
+    </p>
+    <div class="actions">
+      <a class="btn" href="/register">Я в деле</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

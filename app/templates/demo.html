@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Все фазы — Тайный Санта{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="meta"><span class="dot"></span> Дизайн-галерея</p>
+  <h1>Все <span class="accent">фазы</span></h1>
+  <p class="lead">Как выглядят экраны на телефоне: от лендинга до вскрытой переписки.</p>
+</section>
+
+<div class="demo-grid">
+
+  <div>
+    <p class="phone-label">1 · Лендинг</p>
+    <div class="phone">
+      <div class="phone-head">
+        <div class="meta"><span class="dot"></span> Новороссийск · Анапа · зима</div>
+        <h2 style="font-size:28px;margin:8px 0">Санта уже<br>в <span class="accent">городе</span></h2>
+      </div>
+      <div class="phone-body">
+        <p class="muted" style="font-size:14px">Расскажи о себе, получи ссылку, дождись даты.</p>
+        <div class="actions" style="margin:10px 0">
+          <span class="btn" style="min-height:44px;font-size:14px">Заполнить анкету</span>
+        </div>
+        <span class="sticker sticker-red" style="font-size:11px">бюджет {{ budget_rub }} ₽</span>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="phone-label">2 · Регистрация</p>
+    <div class="phone">
+      <div class="phone-head">
+        <div class="meta"><span class="dot"></span> Анкета</div>
+        <h2 style="font-size:26px;margin:8px 0">Расскажи <span class="accent">о себе</span></h2>
+      </div>
+      <div class="phone-body">
+        <div class="field">
+          <label>Имя или ник</label>
+          <div style="border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--muted)">Как к тебе обращаться</div>
+        </div>
+        <div class="field">
+          <label>О себе подробно</label>
+          <div style="border:1px solid var(--line);border-radius:12px;padding:12px;min-height:70px;color:var(--muted);font-size:14px">Вкусы, размер, что нельзя…</div>
+        </div>
+        <div class="check">
+          <span style="width:18px;height:18px;border:2px solid var(--accent);border-radius:4px;display:inline-block"></span>
+          <label>Дарю примерно на {{ budget_rub }} ₽</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="phone-label">3 · После регистрации</p>
+    <div class="phone">
+      <div class="phone-head">
+        <div class="meta"><span class="dot"></span> Готово</div>
+        <h2 style="font-size:26px;margin:8px 0">Ты <span class="accent-green">в деле</span></h2>
+      </div>
+      <div class="phone-body">
+        <div class="panel" style="margin:0">
+          <p class="meta">Твоя ссылка</p>
+          <div class="linkbox" style="font-size:11px">santa.tedeshi.ru/k3m9x2p1q8</div>
+        </div>
+        <div class="panel panel-green" style="margin:12px 0 0">
+          <p class="status-line"><span class="status-dot wait"></span> Вскрытие: 20.12.2026 18:00</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="phone-label">4 · До вскрытия</p>
+    <div class="phone">
+      <div class="phone-head">
+        <div class="meta"><span class="dot"></span> Личная страница</div>
+        <h2 style="font-size:26px;margin:8px 0">Ждём <span class="accent">дату</span></h2>
+      </div>
+      <div class="phone-body">
+        <div class="panel" style="margin:0">
+          <p class="status-line"><span class="status-dot wait"></span> Вскрытие: 20.12.2026 18:00 UTC</p>
+          <div class="linkbox" style="margin-top:10px;font-size:11px">santa.tedeshi.ru/k3m9x2p1q8</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="phone-label">5 · После вскрытия</p>
+    <div class="phone">
+      <div class="phone-head">
+        <div class="meta"><span class="dot"></span> Твоя миссия</div>
+        <h2 style="font-size:26px;margin:8px 0">Кому дарим</h2>
+      </div>
+      <div class="phone-body">
+        <div class="panel panel-green" style="margin:0">
+          <strong style="font-family:var(--font-display);font-size:22px">Борис</strong>
+          <dl class="kv" style="margin-top:10px">
+            <dt>Пожелания</dt>
+            <dd style="font-size:13px">Любит кофе и настолки</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="phone-label">6 · Переписка</p>
+    <div class="phone">
+      <div class="phone-head">
+        <div class="chat-head" style="margin:0">
+          <div class="meta"><span class="dot"></span> Анонимный чат</div>
+          <div class="chat-toggle" data-active="santa" style="min-width:160px">
+            <button type="button" class="chat-toggle-btn is-active">Санта</button>
+            <button type="button" class="chat-toggle-btn">Получатель</button>
+            <span class="chat-toggle-pill"></span>
+          </div>
+        </div>
+      </div>
+      <div class="phone-body">
+        <div class="msg-list">
+          <article class="msg own">
+            <div class="msg-head">
+              <span class="role own">Вы</span>
+            </div>
+            <p style="font-size:13px">У тебя аллергия на орехи?</p>
+          </article>
+          <article class="msg">
+            <div class="msg-head">
+              <span class="role">Получатель</span>
+            </div>
+            <p style="font-size:13px">Только на креветки</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="panel" style="margin-top:24px">
+  <p class="muted" style="margin:0;font-size:14px">
+    Живые версии: <a href="/">/</a>, <a href="/register">/register</a>,
+    личная страница <code>/&lt;token&gt;</code>, админка <code>/_admin</code>.
+  </p>
+</div>
+{% endblock %}

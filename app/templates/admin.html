@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Админка — Тайный Санта{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="meta"><span class="dot"></span> Организатор</p>
+  <h1>Пульт <span class="accent">Санты</span></h1>
+  <p class="lead">Даты, бюджет, участники. Кто с кем — не показываем.</p>
+</section>
+
+{% if error %}<div class="panel panel-soft"><div class="field-error">{{ error }}</div></div>{% endif %}
+{% if notice %}<div class="panel panel-green"><div style="font-weight:600">{{ notice }}</div></div>{% endif %}
+
+{% if created_link %}
+<div class="panel">
+  <p class="meta">Ссылка нового участника</p>
+  <div class="linkbox"><span>{{ created_link }}</span></div>
+</div>
+{% endif %}
+
+<div class="grid-facts">
+  <div class="fact"><strong>{{ user_count }}</strong><span>участников</span></div>
+  <div class="fact"><strong>{% if revealed %}Да{% else %}Нет{% endif %}</strong><span>вскрытие</span></div>
+  <div class="fact"><strong>{{ budget_rub }} ₽</strong><span>бюджет</span></div>
+</div>
+
+<div class="panel">
+  <p class="meta">Вскрытие</p>
+  <h2>Открыть сейчас</h2>
+  <p class="muted">Мгновенно объявляет пары. Обратной дороги нет.</p>
+  <form method="post" action="/_admin/reveal-now">
+    <input type="hidden" name="admin_token" value="{{ admin_token }}">
+    <button class="btn" type="submit" {% if revealed %}disabled{% endif %}>
+      {% if revealed %}Уже вскрыто{% else %}Вскрыть сейчас{% endif %}
+    </button>
+  </form>
+</div>
+
+<div class="panel">
+  <p class="meta">Настройки сезона</p>
+  <form method="post" action="/_admin">
+    <input type="hidden" name="admin_token" value="{{ admin_token }}">
+    <div class="field">
+      <label for="reveal_at">Дата вскрытия (ISO 8601)</label>
+      <input id="reveal_at" name="reveal_at" type="text" required
+             value="{{ reveal_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') if reveal_at else '' }}"
+             placeholder="2026-12-20T18:00:00+03:00">
+    </div>
+    <div class="field">
+      <label for="budget_rub">Бюджет, ₽</label>
+      <input id="budget_rub" name="budget_rub" type="number" min="1" value="{{ budget_rub }}">
+    </div>
+    <button class="btn btn-ghost" type="submit">Сохранить</button>
+  </form>
+</div>
+
+<div class="panel">
+  <p class="meta">Добавить участника</p>
+  <h2>Создать за другого</h2>
+  <p class="muted">Анкета без самоучастия — получишь готовую ссылку.</p>
+  <form method="post" action="/_admin/users">
+    <input type="hidden" name="admin_token" value="{{ admin_token }}">
+    <div class="field">
+      <label for="name">Имя</label>
+      <input id="name" name="name" type="text" required maxlength="64" placeholder="Саша">
+    </div>
+    <div class="field">
+      <label for="about">О себе</label>
+      <textarea id="about" name="about" required minlength="10" maxlength="2000"
+                placeholder="Кратко о человеке, чтобы Санта понял, что дарить"></textarea>
+    </div>
+    <div class="field">
+      <label for="wishes">Общие пожелания</label>
+      <textarea id="wishes" name="wishes" maxlength="2000" placeholder="Без конкретных покупок"></textarea>
+    </div>
+    <div class="field">
+      <label for="telegram_id">Telegram ID (необязательно)</label>
+      <input id="telegram_id" name="telegram_id" type="text" maxlength="20" placeholder="только цифры">
+    </div>
+    <button class="btn btn-green" type="submit">Создать и дать ссылку</button>
+  </form>
+</div>
+
+<div class="panel">
+  <p class="meta">Участники</p>
+  <h2>Список</h2>
+  <p class="muted">Пары не отображаются — только люди и их Telegram ID.</p>
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Имя</th>
+          <th>Ссылка</th>
+          <th>Telegram ID</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <strong>{{ u.name }}</strong>
+            <div class="muted" style="font-size:12px;margin-top:4px">{{ u.wishes[:60] }}{% if u.wishes|length > 60 %}…{% endif %}</div>
+          </td>
+          <td style="word-break:break-all;font-family:ui-monospace,monospace;font-size:12px">
+            {{ app_base }}/{{ u.token }}
+          </td>
+          <td>
+            <form class="inline-form" method="post" action="/_admin/users/{{ u.id }}/telegram">
+              <input type="hidden" name="admin_token" value="{{ admin_token }}">
+              <input type="text" name="telegram_id" value="{{ u.telegram_id or '' }}"
+                     inputmode="numeric" placeholder="id" style="min-width:110px">
+              <button class="btn btn-ghost" type="submit" style="min-height:44px;padding:0 12px">OK</button>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="/_admin/users/{{ u.id }}/delete"
+                  onsubmit="return confirm('Удалить анкету «{{ u.name }}»? Это навсегда.')">
+              <input type="hidden" name="admin_token" value="{{ admin_token }}">
+              <button class="btn btn-ghost" type="submit"
+                      style="min-height:44px;padding:0 12px;color:var(--accent-deep);border-color:#f0c4c4">
+                Удалить
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">Пока пусто</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — Тайный Санта{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="meta"><span class="dot"></span> Анкета</p>
+  <h1>Расскажи <span class="accent">о себе</span></h1>
+  <p class="lead">
+    Это всё, что увидит твой Санта. Пиши подробно: вкусы, размеры, что нельзя
+    дарить. Список конкретных покупок не нужен.
+  </p>
+</section>
+
+<form method="post" action="/register" novalidate>
+  <div class="field">
+    <label for="name">Имя или ник</label>
+    <input id="name" name="name" type="text" required maxlength="64"
+           value="{{ form.name or '' }}" placeholder="Как к тебе обращаться">
+    {% if errors.get('name') %}<div class="field-error">{{ errors.name }}</div>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="about">О себе подробно</label>
+    <textarea id="about" name="about" required minlength="10" maxlength="2000"
+              placeholder="Увлечения, вкусы, стиль, размер одежды, что важно знать дарителю">{{ form.about or '' }}</textarea>
+    {% if errors.get('about') %}<div class="field-error">{{ errors.about }}</div>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="wishes">Общие пожелания</label>
+    <textarea id="wishes" name="wishes" maxlength="2000"
+              placeholder="Например: люблю кофе и настолки, а от сладостей лучше отказаться">{{ form.wishes or '' }}</textarea>
+    {% if errors.get('wishes') %}<div class="field-error">{{ errors.wishes }}</div>{% endif %}
+  </div>
+
+  <div class="check">
+    <input id="budget_confirmed" name="budget_confirmed" type="checkbox" value="1"
+           {% if form.budget_confirmed %}checked{% endif %}>
+    <label for="budget_confirmed">
+      Я знаю, что дарю подарок примерно на {{ budget_rub }} ₽
+    </label>
+  </div>
+  {% if errors.get('budget_confirmed') %}<div class="field-error">{{ errors.budget_confirmed }}</div>{% endif %}
+
+  <div class="actions">
+    <button class="btn" type="submit">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="1.8"/></svg>
+      Зарегистрироваться
+    </button>
+    <a class="btn btn-ghost" href="/">Назад</a>
+  </div>
+</form>
+
+<div class="panel panel-soft">
+  <div style="display:flex;gap:12px;align-items:flex-start">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="#a4161a" stroke-width="1.6"/>
+      <path d="M12 8v5M12 16.5v.5" stroke="#a4161a" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <p class="muted" style="margin:0;font-size:14px">
+      Telegram к анкете не привязывается. Айдишники внесёт организатор в админке.
+    </p>
+  </div>
+</div>
+{% endblock %}
