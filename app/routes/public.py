@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
@@ -28,7 +27,6 @@ def index(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         {
             "reveal_at": cfg.reveal_at,
             "budget_rub": cfg.budget_rub,
-            "base_url": request.base_url,
         },
     )
 
@@ -55,7 +53,6 @@ def register_submit(
     about: str = Form(...),
     wishes: str = Form(""),
     budget_confirmed: str = Form(""),
-    contact: str = Form(""),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     cfg = ensure_settings(db)
@@ -64,7 +61,6 @@ def register_submit(
         "about": about.strip(),
         "wishes": wishes.strip(),
         "budget_confirmed": budget_confirmed,
-        "contact": contact.strip(),
     }
     errors: dict[str, str] = {}
 
@@ -94,22 +90,12 @@ def register_submit(
     while db.query(User).filter(User.token == token).first() is not None:
         token = generate_token()
 
-    telegram_id = None
-    contact_value = form["contact"].strip()
-    if contact_value:
-        # Telegram ID — только ASCII-цифры; @username не подставляем как id
-        if contact_value.isascii() and contact_value.isdecimal() and 1 <= len(contact_value) <= 20:
-            telegram_id = int(contact_value)
-            if db.query(User).filter(User.telegram_id == telegram_id).first():
-                telegram_id = None
-
     user = User(
         token=token,
         name=form["name"],
         about=form["about"],
         wishes=form["wishes"] or "—",
         budget_confirmed=1,
-        telegram_id=telegram_id,
     )
     db.add(user)
     db.commit()
@@ -123,6 +109,5 @@ def register_submit(
             "reveal_at": cfg.reveal_at,
             "budget_rub": cfg.budget_rub,
             "share_url": f"{request.base_url}{user.token}",
-            "bot_url": None,
         },
     )

@@ -1,47 +1,51 @@
 {% extends "base.html" %}
-{% block title %}Вы зарегистрированы — Тайный Санта{% endblock %}
+{% block title %}Ты в деле — Тайный Санта{% endblock %}
 {% block content %}
-<section>
-  <p class="meta">Готово</p>
-  <h1>Вы <span class="accent">в деле</span></h1>
+<section class="hero">
+  <p class="meta"><span class="dot"></span> Готово</p>
+  <h1>Ты <span class="accent-green">в деле</span></h1>
   <p class="lead">
-    Сохраните персональную ссылку. По ней вы попадёте на свою страницу —
-    сначала она покажет дату вскрытия, а после неё откроются данные
-    человека, которому вы дарите подарок.
+    Сохрани ссылку — это твой пропуск. Сначала здесь будет дата, а после
+    неё появится человек, которому даришь подарок.
   </p>
 </section>
 
 <div class="panel">
-  <p class="meta">Ваша ссылка</p>
-  <div class="linkbox">{{ share_url }}</div>
-  <p class="muted" style="margin-top: 12px; font-size: 14px">
-    Это ваш пароль. Не пересылайте ссылку другим.
+  <p class="meta">Твоя ссылка</p>
+  <div class="linkbox">
+    <span>{{ share_url }}</span>
+  </div>
+  <p class="muted" style="margin:12px 0 0;font-size:13px">
+    Это твой пароль. Другим не кидай.
   </p>
   <div class="actions">
     <a class="btn" href="/{{ user.token }}">Открыть мою страницу</a>
+    <a class="btn btn-ghost" href="/tma/{{ user.token }}">Открыть TMA</a>
   </div>
 </div>
 
-<div class="panel panel-soft">
+<div class="panel panel-green">
   <p class="status-line">
     <span class="status-dot wait"></span>
     Данные появятся:
     <strong>
-      {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}будет объявлено{% endif %}
+      {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}скоро объявим{% endif %}
     </strong>
   </p>
-  <p class="muted" style="margin: 0">
-    До этого момента страница показывает только вашу анкету.
-    После — карточку получателя и анонимную переписку.
+  <p class="muted" style="margin:0;font-size:14px">
+    Пока страница показывает только твою анкету. Потом добавится карточка
+    получателя и анонимная переписка.
   </p>
 </div>
 
-<section>
-  <hr class="rule">
-  <h2>Что дальше</h2>
-  <p class="muted">
-    Можно вернуться и отредактировать ответы до даты вскрытия.
-    Если у дарителя возникнут вопросы, он напишет вам анонимно прямо на странице.
-  </p>
-</section>
+<div class="hero-visual">
+  <svg width="180" height="100" viewBox="0 0 180 100" fill="none" aria-hidden="true">
+    <rect x="24" y="30" width="56" height="48" rx="10" fill="#fff" stroke="#1c1210" stroke-width="2"/>
+    <path d="M24 48h56M52 30v48" stroke="#d62828" stroke-width="2.5"/>
+    <rect x="92" y="22" width="60" height="56" rx="10" fill="#1f7a4c" stroke="#1c1210" stroke-width="2"/>
+    <path d="M92 44h60M122 22v56" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="40" cy="18" r="3" fill="#d62828"/>
+    <circle cx="150" cy="16" r="3" fill="#e9b44c"/>
+  </svg>
+</div>
 {% endblock %}

@@ -12,6 +12,8 @@ services:
       BUDGET_RUB: ${BUDGET_RUB:-1000}
     volumes:
       - ./data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
     expose:
       - "8000"
     healthcheck:
@@ -29,14 +31,11 @@ services:
       DATA_DIR: /data
       BASE_URL: https://santa.tedeshi.ru
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      REVEAL_AT: ${REVEAL_AT:-}
     volumes:
       - ./data:/data
     depends_on:
       app:
         condition: service_healthy
-    profiles:
-      - tg
 
   caddy:
     image: caddy:2-alpine
@@ -58,6 +57,8 @@ services:
   adminer:
     image: adminer:4
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
     expose:
       - "8080"
     environment:

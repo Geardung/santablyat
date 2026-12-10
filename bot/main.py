@@ -1,3 +1,8 @@
+"""Telegram-бот Тайного Санты.
+
+Сейчас — минимальная заготовка: привязка аккаунта по токену и заглушки.
+Функционал дописывается отдельно, сервис крутится в своём контейнере.
+"""
 from __future__ import annotations
 
 import asyncio
@@ -10,9 +15,7 @@ from aiogram.types import Message
 
 from app.config import settings
 from app.database import SessionLocal
-from app.models import Message as DbMessage
-from app.models import Pair, User
-from app.services.state import assign_pairs_if_needed, ensure_settings
+from app.models import User
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("bot")
@@ -37,6 +40,14 @@ def _link_user(telegram_id: int, token: str) -> User | None:
         db.close()
 
 
+def _find_by_telegram(telegram_id: int) -> User | None:
+    db = SessionLocal()
+    try:
+        return db.query(User).filter(User.telegram_id == telegram_id).first()
+    finally:
+        db.close()
+
+
 @dp.message(CommandStart(deep_link=True))
 async def start_deep(message: Message, command: CommandStart):
     token = command.args or ""
@@ -45,7 +56,7 @@ async def start_deep(message: Message, command: CommandStart):
         await message.answer("Ссылка не найдена или этот Telegram уже занят.")
         return
     await message.answer(
-        f"Аккаунт привязан к профилю «{user.name}». "
+        f"Аккаунт привязан к профилю «{user.name}».\n"
         f"Личная страница: {settings.base_url}/{user.token}"
     )
 
@@ -53,17 +64,16 @@ async def start_deep(message: Message, command: CommandStart):
 @dp.message(CommandStart())
 async def start(message: Message):
     await message.answer(
-        "Это бот Тайного Санты. Откройте персональную ссылку с сайта "
-        "и нажмите «Открыть в Telegram», либо перешлите сюда ссылку вида "
-        f"{settings.base_url}/ваш-токен — команда /start ваш-токен"
+        "Тайный Санта. Для привязки открой персональную ссылку с сайта "
+        "или отправь: /start ваш-токен"
     )
 
 
 @dp.message(Command("help"))
 async def help_cmd(message: Message):
     await message.answer(
-        "Бот присылает уведомления, когда появятся данные получателя "
-        "и когда придёт анонимное сообщение. Управлять анкетой можно на сайте."
+        "Пока тут минимум: привязка аккаунта и уведомления с сайта.\n"
+        "Дальше бота раскачиваем отдельно."
     )
 
 
@@ -72,36 +82,11 @@ async def fallback(message: Message):
     await message.answer("Используйте /start ваш-токен для привязки.")
 
 
-async def notify(token: str, text: str) -> None:
-    bot_token = settings.telegram_bot_token
-    if not bot_token:
-        return
-    db = SessionLocal()
-    try:
-        user = db.query(User).filter(User.token == token).first()
-        if user is None or not user.telegram_id:
-            return
-        bot = Bot(token=bot_token)
-        try:
-            await bot.send_message(user.telegram_id, text)
-        finally:
-            await bot.session.close()
-    finally:
-        db.close()
-
-
 async def main() -> None:
     token = os.environ.get("TELEGRAM_BOT_TOKEN") or settings.telegram_bot_token
     if not token:
         log.warning("TELEGRAM_BOT_TOKEN is empty; bot disabled")
         return
-
-    db = SessionLocal()
-    try:
-        ensure_settings(db)
-        assign_pairs_if_needed(db)
-    finally:
-        db.close()
 
     bot = Bot(token=token)
     await dp.start_polling(bot)

@@ -18,7 +18,7 @@ def _register(client: TestClient, db: Session, name: str = "Иван") -> str:
         },
     )
     assert resp.status_code == 200
-    assert "Ваша ссылка" in resp.text
+    assert "Твоя ссылка" in resp.text
 
     from app.models import User
 

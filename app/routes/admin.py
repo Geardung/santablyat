@@ -1,20 +1,23 @@
 from __future__ import annotations
 
 import hmac
-from datetime import datetime
+import re
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app.config import parse_reveal_at, settings as app_settings
+from app.config import parse_reveal_at, settings as app_settings, utcnow_naive
 from app.database import get_db
-from app.models import Pair, User
+from app.models import Settings, User
+from app.services import generate_token
 from app.services.state import ensure_settings, is_revealed
 
 router = APIRouter(prefix="/_admin")
 templates = Jinja2Templates(directory="app/templates")
+
+NAME_RE = re.compile(r"^[\w\s.\-]{2,64}$", re.UNICODE)
 
 
 def _require_admin(admin_token: str | None) -> None:
@@ -24,6 +27,24 @@ def _require_admin(admin_token: str | None) -> None:
         raise HTTPException(status_code=403, detail="Неверный токен")
 
 
+def _ctx(db: Session, admin_token: str, **extra) -> dict:
+    cfg = ensure_settings(db)
+    users = db.query(User).order_by(User.id.asc()).all()
+    data = {
+        "admin_token": admin_token,
+        "reveal_at": cfg.reveal_at,
+        "budget_rub": cfg.budget_rub,
+        "users": users,
+        "user_count": len(users),
+        "revealed": is_revealed(db),
+        "app_base": app_settings.base_url,
+        "error": None,
+        "notice": None,
+    }
+    data.update(extra)
+    return data
+
+
 @router.get("", response_class=HTMLResponse)
 def admin_page(
     request: Request,
@@ -31,22 +52,7 @@ def admin_page(
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     _require_admin(admin_token)
-    cfg = ensure_settings(db)
-    users = db.query(User).count()
-    pairs = db.query(Pair).count()
-    return templates.TemplateResponse(
-        request,
-        "admin.html",
-        {
-            "admin_token": admin_token or "",
-            "reveal_at": cfg.reveal_at,
-            "budget_rub": cfg.budget_rub,
-            "users": users,
-            "pairs": pairs,
-            "revealed": is_revealed(db),
-            "error": None,
-        },
-    )
+    return templates.TemplateResponse(request, "admin.html", _ctx(db, admin_token or ""))
 
 
 @router.post("", response_class=HTMLResponse)
@@ -60,42 +66,128 @@ def admin_save(
     _require_admin(admin_token)
     cfg = ensure_settings(db)
 
-    try:
-        parsed = parse_reveal_at(reveal_at)
-        if parsed is None:
-            raise ValueError("empty")
-    except ValueError:
+    parsed = parse_reveal_at(reveal_at)
+    if parsed is None:
         return templates.TemplateResponse(
             request,
             "admin.html",
-            {
-                "admin_token": admin_token,
-                "reveal_at": cfg.reveal_at,
-                "budget_rub": cfg.budget_rub,
-                "users": db.query(User).count(),
-                "pairs": db.query(Pair).count(),
-                "revealed": is_revealed(db),
-                "error": "Неверный формат даты. Ожидается ISO 8601, например 2026-12-20T18:00:00+03:00",
-            },
+            _ctx(db, admin_token, error="Неверный формат даты. Пример: 2026-12-20T18:00:00+03:00"),
             status_code=400,
         )
 
     cfg.reveal_at = parsed
     cfg.budget_rub = budget_rub
     db.commit()
-
-    users = db.query(User).count()
-    pairs = db.query(Pair).count()
     return templates.TemplateResponse(
         request,
         "admin.html",
-        {
-            "admin_token": admin_token,
-            "reveal_at": cfg.reveal_at,
-            "budget_rub": cfg.budget_rub,
-            "users": users,
-            "pairs": pairs,
-            "revealed": is_revealed(db),
-            "error": None,
-        },
+        _ctx(db, admin_token, notice="Настройки сохранены"),
     )
+
+
+@router.post("/reveal-now")
+def admin_reveal_now(
+    request: Request,
+    admin_token: str = Form(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    _require_admin(admin_token)
+    cfg = ensure_settings(db)
+    cfg.reveal_at = utcnow_naive()
+    db.commit()
+    return RedirectResponse(url=f"/_admin?admin_token={admin_token}&done=reveal", status_code=303)
+
+
+@router.post("/users")
+def admin_create_user(
+    request: Request,
+    admin_token: str = Form(...),
+    name: str = Form(...),
+    about: str = Form(...),
+    wishes: str = Form(""),
+    telegram_id: str = Form(""),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    _require_admin(admin_token)
+    ensure_settings(db)
+
+    name = name.strip()
+    about = about.strip()
+    wishes = (wishes.strip() or "—")
+    error = None
+
+    if not NAME_RE.match(name):
+        error = "Имя: 2–64 символа."
+    elif not (10 <= len(about) <= 2000):
+        error = "О себе: 10–2000 символов."
+
+    tg_id = None
+    raw_tg = telegram_id.strip()
+    if raw_tg:
+        if not (raw_tg.isascii() and raw_tg.isdecimal() and len(raw_tg) <= 20):
+            error = error or "Telegram ID — только цифры."
+        else:
+            tg_id = int(raw_tg)
+
+    if error:
+        return templates.TemplateResponse(
+            request,
+            "admin.html",
+            _ctx(db, admin_token, error=error),
+            status_code=400,
+        )
+
+    token = generate_token()
+    while db.query(User).filter(User.token == token).first() is not None:
+        token = generate_token()
+
+    if tg_id is not None and db.query(User).filter(User.telegram_id == tg_id).first():
+        tg_id = None
+
+    user = User(
+        token=token,
+        name=name,
+        about=about,
+        wishes=wishes,
+        budget_confirmed=1,
+        telegram_id=tg_id,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    share_url = f"{app_settings.base_url}/{user.token}"
+    return templates.TemplateResponse(
+        request,
+        "admin.html",
+        _ctx(
+            db,
+            admin_token,
+            notice=f"Участник «{user.name}» создан",
+            created_link=share_url,
+        ),
+    )
+
+
+@router.post("/users/{user_id}/telegram")
+def admin_set_telegram(
+    request: Request,
+    user_id: int,
+    admin_token: str = Form(...),
+    telegram_id: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    _require_admin(admin_token)
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="user not found")
+
+    raw = telegram_id.strip()
+    if not raw:
+        user.telegram_id = None
+    elif raw.isascii() and raw.isdecimal() and len(raw) <= 20:
+        candidate = int(raw)
+        other = db.query(User).filter(User.telegram_id == candidate, User.id != user.id).first()
+        user.telegram_id = None if other else candidate
+    db.commit()
+    return RedirectResponse(url=f"/_admin?admin_token={admin_token}&done=tg", status_code=303)
