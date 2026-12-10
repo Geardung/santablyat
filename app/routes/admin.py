@@ -5,18 +5,17 @@ import re
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.config import parse_reveal_at, settings as app_settings, utcnow_naive
 from app.database import get_db
+from app.templating import templates
 from app.models import Message, Pair, Settings, User
 from app.services import generate_token
 from app.services.notify import notify_profile_linked
 from app.services.state import assign_pairs_if_needed, ensure_settings, is_revealed
 
 router = APIRouter(prefix="/_admin")
-templates = Jinja2Templates(directory="app/templates")
 
 NAME_RE = re.compile(r"^[\w\s.\-]{2,64}$", re.UNICODE)
 

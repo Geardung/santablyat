@@ -4,16 +4,15 @@ import re
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.templating import templates
 from app.models import User
 from app.services import generate_token
 from app.services.state import ensure_settings
 
 router = APIRouter()
-templates = Jinja2Templates(directory="app/templates")
 
 NAME_RE = re.compile(r"^[\w\s.\-]{2,64}$", re.UNICODE)
 

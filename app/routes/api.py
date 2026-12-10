@@ -4,17 +4,16 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.templating import templates
 from app.models import Message, Pair, User
 from app.services.notify import notify_new_message
 from app.services.state import assign_pairs_if_needed, ensure_settings, is_revealed
 
 router = APIRouter()
-templates = Jinja2Templates(directory="app/templates")
 
 TOKEN_RE = re.compile(r"^[a-z0-9]{6,16}$")
 

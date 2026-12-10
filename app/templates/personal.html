@@ -29,7 +29,7 @@
       <span class="status-dot wait"></span>
       Вскрытие:
       <strong>
-        {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}скоро объявим{% endif %}
+        {% if reveal_at %}{{ reveal_at|msk }} по МСК{% else %}скоро объявим{% endif %}
       </strong>
     {% endif %}
   </p>
@@ -112,7 +112,7 @@
             <article class="msg {% if m.own %}own{% else %}peer{% endif %}">
               <div class="msg-head">
                 <span class="role">{{ m.role }}</span>
-                <span class="msg-time">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
+                <span class="msg-time">{{ m.created_at|msk_date }}</span>
               </div>
               <p>{{ m.body }}</p>
             </article>
@@ -134,7 +134,7 @@
             <article class="msg {% if m.own %}own{% else %}peer{% endif %}">
               <div class="msg-head">
                 <span class="role">{{ m.role }}</span>
-                <span class="msg-time">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
+                <span class="msg-time">{{ m.created_at|msk_date }}</span>
               </div>
               <p>{{ m.body }}</p>
             </article>

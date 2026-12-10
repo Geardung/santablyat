@@ -42,7 +42,7 @@
     <div class="field">
       <label for="reveal_at">Дата вскрытия (ISO 8601)</label>
       <input id="reveal_at" name="reveal_at" type="text" required
-             value="{{ reveal_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') if reveal_at else '' }}"
+             value="{{ reveal_at|msk_iso }}"
              placeholder="2026-12-20T18:00:00+03:00">
     </div>
     <div class="field">

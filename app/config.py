@@ -4,7 +4,7 @@ import os
 import re
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -32,6 +32,27 @@ def to_utc_naive(dt: datetime) -> datetime:
 
 def utcnow_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+MSK = timezone(timedelta(hours=3))
+
+
+def to_msk(dt: datetime) -> datetime:
+    """Наивный UTC → наивное московское время (UTC+3)."""
+    return to_utc_naive(dt).replace(tzinfo=timezone.utc).astimezone(MSK).replace(tzinfo=None)
+
+
+def format_msk(dt: datetime | None, fmt: str = "%d.%m.%Y %H:%M") -> str:
+    if dt is None:
+        return ""
+    return to_msk(dt).strftime(fmt)
+
+
+def format_msk_iso(dt: datetime | None) -> str:
+    """ISO с офсетом +03:00 для формы админки."""
+    if dt is None:
+        return ""
+    return to_msk(dt).strftime("%Y-%m-%dT%H:%M:%S") + "+03:00"
 
 
 def parse_admin_telegram_ids(raw: str | None) -> tuple[int, ...]:

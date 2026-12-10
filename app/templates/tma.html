@@ -112,7 +112,7 @@
       document.getElementById('status').textContent = data.revealed
         ? 'Пара открыта'
         : (data.reveal_at
-            ? 'Вскрытие ' + new Date(data.reveal_at).toLocaleString('ru-RU')
+            ? 'Вскрытие ' + new Date(data.reveal_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }) + ' по МСК'
             : 'Дата вскрытия не назначена');
       document.getElementById('lead').textContent = data.revealed
         ? 'Дарите подарок примерно на ' + data.budget_rub + ' ₽. Кто дарит вам — секрет.'

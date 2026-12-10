@@ -28,7 +28,7 @@
     <span class="status-dot wait"></span>
     Данные появятся:
     <strong>
-      {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}скоро объявим{% endif %}
+      {% if reveal_at %}{{ reveal_at|msk }} по МСК{% else %}скоро объявим{% endif %}
     </strong>
   </p>
   <p class="muted" style="margin:0;font-size:14px">

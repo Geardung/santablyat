@@ -71,7 +71,7 @@
       <span class="status-dot {% if not reveal_at %}wait{% endif %}"></span>
       Вскрытие:
       <strong>
-        {% if reveal_at %}{{ reveal_at.strftime('%d.%m.%Y %H:%M') }} UTC{% else %}скоро объявим{% endif %}
+        {% if reveal_at %}{{ reveal_at|msk }} по МСК{% else %}скоро объявим{% endif %}
       </strong>
     </p>
     <div class="actions">

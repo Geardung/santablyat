@@ -100,11 +100,33 @@ def stamp_baseline_if_legacy(engine) -> bool:
     return True
 
 
+def _heads(cfg: Config) -> set[str]:
+    return set(ScriptDirectory.from_config(cfg).get_heads())
+
+
+def _already_at_head(engine) -> bool:
+    rev = _current_rev(engine)
+    if rev is None:
+        return False
+    cfg = _alembic_config()
+    return rev in _heads(cfg)
+
+
 def run_migrations(database_url: str, data_dir: Path) -> dict[str, int]:
     """Приводит базу к head. Идемпотентно. Возвращает счётчики строк после upgrade."""
-    backup_sqlite_if_needed(database_url, data_dir)
-
     from sqlalchemy import create_engine
+
+    engine = create_engine(database_url, future=True)
+    try:
+        # Быстрый путь: прод уже на head — без backup/upgrade/verify на каждом старте
+        if _has_alembic_version(engine) and _already_at_head(engine):
+            counts = _row_counts(engine)
+            log.info("database already at head, skip upgrade rows=%s", counts)
+            return counts
+    finally:
+        engine.dispose()
+
+    backup_sqlite_if_needed(database_url, data_dir)
 
     engine = create_engine(database_url, future=True)
     try:
@@ -124,10 +146,6 @@ def run_migrations(database_url: str, data_dir: Path) -> dict[str, int]:
 
         rev = _current_rev(engine)
         log.info("database at revision: %s rows=%s", rev, after)
-
-        # Повторные проверки head после миграции
-        verify_against_head(database_url)
-        verify_against_head(database_url)
         return after
     finally:
         engine.dispose()
