@@ -67,3 +67,37 @@ def assign_pairs_if_needed(db: Session) -> bool:
 
     broadcast_reveal(db)
     return True
+
+
+def reshuffle_pairs(db: Session) -> int:
+    """Пересобирает пары (деранж). Старые пары и переписки стираются. Возвращает число пар."""
+    from app.models import Message
+
+    with _assign_lock:
+        db.execute(text("BEGIN IMMEDIATE"))
+        try:
+            db.query(Message).delete(synchronize_session=False)
+            db.query(Pair).delete(synchronize_session=False)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+
+        users = db.query(User).order_by(User.id).all()
+        if len(users) < 2:
+            return 0
+
+        db.execute(text("BEGIN IMMEDIATE"))
+        try:
+            pairs = make_derangement_pairs([u.id for u in users])
+            for giver_id, recipient_id in pairs:
+                db.add(Pair(giver_id=giver_id, recipient_id=recipient_id))
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+
+    from app.services.notify import broadcast_to_all
+
+    broadcast_to_all(db, "Пары перетасованы. Зайди и глянь, кому теперь даришь.")
+    return len(users)

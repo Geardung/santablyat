@@ -33,6 +33,29 @@
       {% if revealed %}Уже вскрыто{% else %}Вскрыть сейчас{% endif %}
     </button>
   </form>
+
+  <div class="actions" style="margin-top:18px">
+    <form method="post" action="/_admin/reshuffle"
+          onsubmit="return confirm('Перетасовать пары? Старые переписки сотрутся.')">
+      <input type="hidden" name="admin_token" value="{{ admin_token }}">
+      <button class="btn btn-ghost" type="submit">Перетасовать пары</button>
+    </form>
+  </div>
+</div>
+
+<div class="panel">
+  <p class="meta">Рассылка</p>
+  <h2>Сообщение в бота</h2>
+  <p class="muted">Уйдёт всем, кто привязал Telegram. Кнопка «Открыть» — на личную страницу.</p>
+  <form method="post" action="/_admin/broadcast">
+    <input type="hidden" name="admin_token" value="{{ admin_token }}">
+    <div class="field">
+      <label for="message">Текст</label>
+      <textarea id="message" name="message" required maxlength="3500" rows="4"
+                placeholder="Например: сегодня в 20:00 скидываемся на пиццу, не пропадай"></textarea>
+    </div>
+    <button class="btn btn-green" type="submit">Рассылка</button>
+  </form>
 </div>
 
 <div class="panel">

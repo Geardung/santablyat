@@ -59,10 +59,18 @@ def notify_profile_linked(telegram_id: int | None, name: str, token: str) -> Non
     notify_user(telegram_id, text, BUTTON_OPEN, _personal_url(token))
 
 
-def broadcast_reveal(db) -> None:
+def broadcast_reveal(db) -> int:
     """Рассылка о вскрытии пар всем, кто привязал Telegram."""
+    return broadcast_to_all(db, REVEAL_TEXT)
+
+
+def broadcast_to_all(db, text: str, button_text: str = BUTTON_OPEN) -> int:
+    """Своя рассылка в Telegram всем участникам с привязкой. Возвращает число отправок."""
     from app.models import User
 
     users = db.query(User).filter(User.telegram_id.isnot(None)).all()
+    sent = 0
     for user in users:
-        notify_user(user.telegram_id, REVEAL_TEXT, BUTTON_OPEN, _personal_url(user.token))
+        notify_user(user.telegram_id, text, button_text, _personal_url(user.token))
+        sent += 1
+    return sent

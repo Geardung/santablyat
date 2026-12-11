@@ -12,8 +12,8 @@ from app.database import get_db
 from app.templating import templates
 from app.models import Message, Pair, Settings, User
 from app.services import generate_token
-from app.services.notify import notify_profile_linked
-from app.services.state import assign_pairs_if_needed, ensure_settings, is_revealed
+from app.services.notify import notify_profile_linked, broadcast_to_all
+from app.services.state import assign_pairs_if_needed, ensure_settings, is_revealed, reshuffle_pairs
 
 router = APIRouter(prefix="/_admin")
 
@@ -51,6 +51,7 @@ def admin_page(
     admin_token: str | None = None,
     done: str | None = None,
     name: str | None = None,
+    count: int | None = None,
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     _require_admin(admin_token)
@@ -61,6 +62,12 @@ def admin_page(
         notice = "Telegram ID обновлён"
     elif done == "deleted":
         notice = f"Анкета «{name or 'участник'}» удалена"
+    elif done == "reshuffled":
+        notice = f"Пары перетасованы, участников: {count}"
+    elif done == "broadcast":
+        notice = f"Рассылка ушла, получателей: {count}"
+    elif done == "broadcast_empty":
+        notice = "Пустое сообщение — нечего слать"
     return templates.TemplateResponse(
         request, "admin.html", _ctx(db, admin_token or "", notice=notice)
     )
@@ -176,6 +183,43 @@ def admin_create_user(
             notice=f"Участник «{user.name}» создан",
             created_link=share_url,
         ),
+    )
+
+
+@router.post("/reshuffle")
+def admin_reshuffle(
+    request: Request,
+    admin_token: str = Form(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    _require_admin(admin_token)
+    n = reshuffle_pairs(db)
+    return RedirectResponse(
+        url=f"/_admin?admin_token={admin_token}&done=reshuffled&count={n}",
+        status_code=303,
+    )
+
+
+@router.post("/broadcast")
+def admin_broadcast(
+    request: Request,
+    admin_token: str = Form(...),
+    message: str = Form(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    _require_admin(admin_token)
+    text = message.strip()
+    if not text:
+        return RedirectResponse(
+            url=f"/_admin?admin_token={admin_token}&done=broadcast_empty",
+            status_code=303,
+        )
+    if len(text) > 3500:
+        text = text[:3500]
+    sent = broadcast_to_all(db, text)
+    return RedirectResponse(
+        url=f"/_admin?admin_token={admin_token}&done=broadcast&count={sent}",
+        status_code=303,
     )
 
 
